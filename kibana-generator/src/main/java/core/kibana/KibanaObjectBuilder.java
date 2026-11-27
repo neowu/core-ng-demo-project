@@ -96,28 +96,12 @@ public class KibanaObjectBuilder {
         objects.add(visualization(max("stat-es_docs", "stat", "stats.es_docs", "docs", "number", color())));
         objects.add(visualization(activeStats("stat-es_active_requests", "stats.es_active_requests", "active es requests")));
 
-        addPerf("mongo", "docs", "mongo");
-        objects.add(visualization(poolCount("mongo")));
-        objects.add(visualization(mongoDocs()));
-        objects.add(visualization(usedMax("stat-mongo_disk", "stats.mongo_disk_max", "stats.mongo_disk_used", "disk")));
-
         objects.add(visualization(traceCountByResult()));
 
         objects.add(visualization(businessUniqueVisitor()));
         objects.add(visualization(metric("business-customer_registered", "stats.customer_registered", "Customer Registered")));
         objects.add(visualization(metric("business-order_amount", "stats.order_amount", "Total Order Amount")));
         objects.add(visualization(metric("business-order_placed", "stats.order_placed", "Order Placed")));
-    }
-
-    private TSVB mongoDocs() {
-        TSVB tsvb = max("stat-mongo_docs", "stat", "stats.mongo_total_size", "total size", "bytes", color());
-        tsvb.params.show_grid = 0;
-        TSVB.Series series = series("max", "stats.mongo_docs", "docs", "number", color());
-        series.separate_axis = 1;
-        series.axis_position = "right";
-        series.fill = 0;
-        tsvb.params.series.add(series);
-        return tsvb;
     }
 
     private void addPerf(String name, String unit, String key) {

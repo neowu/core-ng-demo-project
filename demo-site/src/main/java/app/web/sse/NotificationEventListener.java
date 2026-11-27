@@ -5,10 +5,10 @@ import core.framework.log.IOWarning;
 import core.framework.util.Strings;
 import core.framework.util.Threads;
 import core.framework.web.Request;
-import core.framework.web.exception.UnauthorizedException;
 import core.framework.web.rate.LimitRate;
 import core.framework.web.sse.Channel;
 import core.framework.web.sse.ChannelListener;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -18,7 +18,7 @@ public class NotificationEventListener implements ChannelListener<NotificationEv
     @IOWarning(operation = "db", maxTotalReadBytes = 100_000)
     @LimitRate("sse")
     @Override
-    public void onConnect(Request request, Channel<NotificationEvent> channel, String lastEventId) {
+    public void onConnect(Request request, Channel<NotificationEvent> channel, @Nullable String lastEventId) {
         ActionLogContext.triggerTrace(true);
 
         var body = new String(request.body().orElse(Strings.bytes("no_body")), StandardCharsets.UTF_8);
@@ -34,8 +34,8 @@ public class NotificationEventListener implements ChannelListener<NotificationEv
             Threads.sleepRoughly(Duration.ofSeconds(1));
         }
 
-//        channel.close();
-        throw new UnauthorizedException("test unauthorized exception");
+        channel.close();
+//        throw new UnauthorizedException("test unauthorized exception");
     }
 
     @Override

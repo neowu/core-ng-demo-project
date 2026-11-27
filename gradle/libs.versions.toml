@@ -5,8 +5,6 @@ coreng = "9.5.1"
 coreng-api = { module = "core.framework:core-ng-api", version.ref = "coreng" }
 coreng = { module = "core.framework:core-ng", version.ref = "coreng" }
 coreng-test = { module = "core.framework:core-ng-test", version.ref = "coreng" }
-coreng-mongo = { module = "core.framework:core-ng-mongo", version.ref = "coreng" }
-coreng-mongo-test = { module = "core.framework:core-ng-mongo-test", version.ref = "coreng" }
 coreng-search = { module = "core.framework:core-ng-search", version.ref = "coreng" }
 coreng-search-test = { module = "core.framework:core-ng-search-test", version.ref = "coreng" }
 

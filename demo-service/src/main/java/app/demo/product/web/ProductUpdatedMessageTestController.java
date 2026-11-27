@@ -3,7 +3,6 @@ package app.demo.product.web;
 import app.demo.api.product.kafka.ProductUpdatedMessage;
 import core.framework.inject.Inject;
 import core.framework.kafka.MessagePublisher;
-import core.framework.log.ActionLogContext;
 import core.framework.web.Controller;
 import core.framework.web.Request;
 import core.framework.web.Response;
@@ -17,12 +16,14 @@ public class ProductUpdatedMessageTestController implements Controller {
 
     @Override
     public Response execute(Request request) {
-        ActionLogContext.triggerTrace(true);
-        for (int i = 0; i < 10; i++) {
+//        ActionLogContext.triggerTrace(true);
+        for (int i = 0; i < 100; i++) {
             ProductUpdatedMessage value = new ProductUpdatedMessage();
             value.id = String.valueOf(i);
-            value.name = "name-" + i + Randoms.alphaNumeric(1024 * 1025);
+            value.name = "name-" + i;
             publisher.publish(value.id, value);
+            publisher.publish(value);
+            publisher.publish("someId", value);
         }
         return Response.empty();
     }

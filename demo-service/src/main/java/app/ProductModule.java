@@ -35,10 +35,11 @@ public class ProductModule extends Module {
     }
 
     private void configureKafka() {
-        kafka().uri("localhost");
+        kafka().uri("dev.internal");
+//        kafka().concurrency(1);
+//        kafka().maxRequestSize(2 * 1024 * 1024);
 
-        kafka().subscribe("product-updated", ProductUpdatedMessage.class, bind(ProductUpdatedBulkMessageHandler.class));
-        kafka().poolSize(2);
+        kafka().subscribe("product-updated", ProductUpdatedMessage.class, bind(ProductUpdatedMessageHandler.class));
 
         kafka().publish("product-updated", ProductUpdatedMessage.class);
         http().route(GET, "/kafka-test", bind(ProductUpdatedMessageTestController.class));

@@ -1,10 +1,8 @@
 package core.framework.json;
 
-import core.framework.api.json.Property;
 import core.framework.internal.json.JSONAnnotationIntrospector;
 import core.framework.internal.json.JSONMapper;
-import core.framework.util.Lists;
-import core.framework.util.Maps;
+import core.framework.util.Strings;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Measurement;
@@ -29,12 +27,6 @@ import tools.jackson.module.afterburner.AfterburnerModule;
 import tools.jackson.module.blackbird.BlackbirdModule;
 
 import java.io.IOException;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZonedDateTime;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.NONE;
@@ -82,18 +74,50 @@ public class JSONBenchmark {
     private ObjectReader blackbirdReader;
     private ObjectWriter blackbirdWriter;
     private byte[] body;
-    private TestBean bean;
+
+
 
     static void main() {
-        var bean = new TestBean();
-        bean.stringField = "value1234567890value1234567890value1234567890value1234567890value1234567890value1234567890";
-        bean.dateTimeField = LocalDateTime.now();
-        bean.mapField.put("key", "value");
-        bean.listField.add("value");
-        bean.childrenField.add(new TestBean.Child());
-        bean.childField = new TestBean.Child();
-        bean.childField.booleanField = true;
-        System.out.println(JSON.toJSON(bean));
+        ObjectMapper blackbird = createObjectMapper("blackbird");
+        byte[] body = Strings.bytes("""
+                {"isEnabled":true,"amountLowerBound":50,"amountUpperBound":50000,"usdtAmountLowerBound":50000,"usdtAmountUpperBound":1,"isToPayEnabled":true,"toPayAmountLowerBound":100,"toPayAmountUpperBound":50000,"isAutoAuditEnabled":true,"bankMatchingConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,600,1000,1500,1800,2000,2500,5000,10000,20000,50000]},"alipayMatchingConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,5000,10000,20000,50000]},"alipayConfigLimit":{"isEnabled":true,"dailyCountUpperBound":5,"dailyAmountUpperBound":99999.99},"wechatMatchingConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,1000,5000,10000,20000,50000]},"wechatConfigLimit":{"isEnabled":true,"dailyCountUpperBound":100,"dailyAmountUpperBound":99999.99},"digitalRMBConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,1000,2000,5000,10000,20000,50000]},"digitalRMBConfigLimit":{"isEnabled":true,"dailyCountUpperBound":10,"dailyAmountUpperBound":99999.99},"allowCustomAmount":true,"fixedAmounts":[100,200,500,600,1000,1500,1800,2000,2500,5000,10000,20000,50000]}
+                """);
+        blackbird.readerFor(WithdrawalConfig.class).readValue(body);
+    }
+
+    // afterburner uses asm, blackbird uses LambdaMetafactory, so it doesn't support field access yet and LambdaMetafactory tends to be slower as well
+    @Setup
+    public void setup() {
+        ObjectMapper mapper = createObjectMapper("none");
+        JavaType type = mapper.getTypeFactory().constructType(WithdrawalConfig.class);
+        noneReader = mapper.readerFor(type);
+        noneWriter = mapper.writerFor(type);
+
+        mapper = createObjectMapper("afterburner");
+        type = mapper.getTypeFactory().constructType(WithdrawalConfig.class);
+        afterburnerReader = mapper.readerFor(type);
+        afterburnerWriter = mapper.writerFor(type);
+
+        mapper = createObjectMapper("blackbird");
+        type = mapper.getTypeFactory().constructType(WithdrawalConfig.class);
+        blackbirdReader = mapper.readerFor(type);
+        blackbirdWriter = mapper.writerFor(type);
+
+        body = Strings.bytes("""
+                {"isEnabled":true,"amountLowerBound":50,"amountUpperBound":50000,"usdtAmountLowerBound":50000,"usdtAmountUpperBound":1,"isToPayEnabled":true,"toPayAmountLowerBound":100,"toPayAmountUpperBound":50000,"isAutoAuditEnabled":true,"bankMatchingConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,600,1000,1500,1800,2000,2500,5000,10000,20000,50000]},"alipayMatchingConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,5000,10000,20000,50000]},"alipayConfigLimit":{"isEnabled":true,"dailyCountUpperBound":5,"dailyAmountUpperBound":99999.99},"wechatMatchingConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,1000,5000,10000,20000,50000]},"wechatConfigLimit":{"isEnabled":true,"dailyCountUpperBound":100,"dailyAmountUpperBound":99999.99},"digitalRMBConfig":{"isEnabled":true,"matchedAmounts":[100,200,500,1000,2000,5000,10000,20000,50000]},"digitalRMBConfigLimit":{"isEnabled":true,"dailyCountUpperBound":10,"dailyAmountUpperBound":99999.99},"allowCustomAmount":true,"fixedAmounts":[100,200,500,600,1000,1500,1800,2000,2500,5000,10000,20000,50000]}
+                """);
+    }
+
+    @Benchmark
+    public void blackbird() {
+        Object bean = blackbirdReader.readValue(body);
+        blackbirdWriter.writeValueAsString(bean);
+    }
+
+    @Benchmark
+    public void afterburner() {
+        Object bean = afterburnerReader.readValue(body);
+        afterburnerWriter.writeValueAsString(bean);
     }
 
     @Benchmark
@@ -104,104 +128,5 @@ public class JSONBenchmark {
 
         Object bean = noneReader.readValue(body);
         noneWriter.writeValueAsString(bean);
-    }
-
-    // afterburner uses asm, blackbird uses LambdaMetafactory, so it doesn't support field access yet and LambdaMetafactory tends to be slower as well
-    @Setup
-    public void setup() {
-        ObjectMapper mapper = createObjectMapper("none");
-        JavaType type = mapper.getTypeFactory().constructType(TestBean.class);
-        noneReader = mapper.readerFor(type);
-        noneWriter = mapper.writerFor(type);
-
-        mapper = createObjectMapper("afterburner");
-        type = mapper.getTypeFactory().constructType(TestBean.class);
-        afterburnerReader = mapper.readerFor(type);
-        afterburnerWriter = mapper.writerFor(type);
-
-        mapper = createObjectMapper("blackbird");
-        type = mapper.getTypeFactory().constructType(TestBean.class);
-        blackbirdReader = mapper.readerFor(type);
-        blackbirdWriter = mapper.writerFor(type);
-
-        bean = new TestBean();
-        bean.stringField = "value1234567890value1234567890value1234567890value1234567890value1234567890value1234567890";
-        bean.dateTimeField = LocalDateTime.now();
-        bean.mapField.put("key", "value");
-        bean.listField.add("value");
-        bean.childrenField.add(new TestBean.Child());
-        bean.childField = new TestBean.Child();
-        bean.childField.booleanField = true;
-
-        body = noneWriter.writeValueAsBytes(bean);
-    }
-
-    @Benchmark
-    public void blackbird() {
-        Object bean = blackbirdReader.readValue(body);
-        blackbirdWriter.writeValueAsString(bean);
-    }
-
-    public static class TestBean {
-        @Property(name = "map")
-        public final Map<String, String> mapField = Maps.newHashMap();
-
-        @Property(name = "list")
-        public final List<String> listField = Lists.newArrayList();
-
-        @Property(name = "children")
-        public final List<Child> childrenField = Lists.newArrayList();
-
-        @Property(name = "child")
-        public Child childField;
-
-        @Property(name = "string")
-        public String stringField;
-
-        @Property(name = "date")
-        public LocalDate dateField;
-
-        @Property(name = "dateTime")
-        public LocalDateTime dateTimeField;
-
-        @Property(name = "zonedDateTime")
-        public ZonedDateTime zonedDateTimeField;
-
-        @Property(name = "instant")
-        public Instant instantField;
-
-        public Integer notAnnotatedField;
-
-        @Property(name = "empty")
-        public Empty empty;
-
-        @Property(name = "defaultValue")
-        public String defaultValueField = "defaultValue";
-
-        public enum TestEnum {
-            @Property(name = "A1")
-            A,
-            @Property(name = "B1")
-            B,
-            C
-        }
-
-        public static class Child {
-            @Property(name = "boolean")
-            public Boolean booleanField;
-
-            @Property(name = "long")
-            public Long longField;
-        }
-
-        public static class Empty {
-
-        }
-    }
-
-    @Benchmark
-    public void afterburner() {
-        Object bean = afterburnerReader.readValue(body);
-        afterburnerWriter.writeValueAsString(bean);
     }
 }

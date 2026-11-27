@@ -14,5 +14,6 @@ public class ProductUpdatedMessageHandler implements MessageHandler<ProductUpdat
     @Override
     public void handle(String key, ProductUpdatedMessage messages) {
         logger.debug("{}-{}", key, messages.name);
+        if (messages.name.contains("50")) throw new Error("simulate error");
     }
 }

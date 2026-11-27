@@ -13,9 +13,11 @@ import app.web.interceptor.TestInterceptor;
 import core.framework.api.http.HTTPStatus;
 import core.framework.module.Module;
 import core.framework.web.Response;
+import core.framework.web.exception.NotFoundException;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import static core.framework.http.HTTPMethod.GET;
 import static core.framework.http.HTTPMethod.POST;
@@ -28,7 +30,9 @@ public class WebModule extends Module {
     protected void initialize() {
         http().intercept(bind(TestInterceptor.class));
 
-        http().route(GET, "/hello", request -> Response.text("hello").status(HTTPStatus.CREATED));
+        http().route(GET, "/ajax/hello", request -> Response.text("abc".repeat(10000)).status(HTTPStatus.CREATED));
+//        http().route(GET, "/hello1", request -> Response.text("hello").status(HTTPStatus.NO_CONTENT));
+        http().route(GET, "/204", request -> Response.empty());
         http().route(GET, "/hello/", request -> Response.text("hello with trailing slash").status(HTTPStatus.CREATED));
         http().route(GET, "/hello/:name", request -> Response.text("hello " + request.pathParam("name")).status(HTTPStatus.CREATED));
         http().route(GET, "/hello-redirect", request -> Response.redirect("/hello"));
@@ -59,7 +63,14 @@ public class WebModule extends Module {
         http().bean(ErrorCodes.class);
 
         var wildcardController = bind(WildcardController.class);
-        http().route(GET, "/:all(*)", wildcardController::wildcard);
+        http().route(GET, "/ajax/:all(*)", wildcardController::wildcard);
+
+        http().errorHandler((request, e) -> {
+            if (e instanceof NotFoundException) {
+                return Optional.of(Response.empty().status(HTTPStatus.NOT_FOUND));
+            }
+            return Optional.empty();
+        });
 
         load(new NotificationModule());
     }
